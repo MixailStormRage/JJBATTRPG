@@ -1,0 +1,974 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>「Bizarre Adventures D6」 — Интерактивный лист персонажа</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Montserrat:ital,wght@0,400;0,600;0,700;0,800;1,400&family=Russo+One&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- Background decorative elements -->
+  <div class="menacing-bg" aria-hidden="true">
+    <span class="kanji k1">ゴ</span>
+    <span class="kanji k2">ゴ</span>
+    <span class="kanji k3">ゴ</span>
+    <span class="kanji k4">ゴ</span>
+  </div>
+
+  <!-- Top Control Bar -->
+  <header class="app-header">
+    <div class="brand">
+      <div class="brand-emblem">★</div>
+      <div class="brand-titles">
+        <h1>「Bizarre Adventures D6」</h1>
+        <span class="subtitle">Интерактивный лист персонажа v0.9</span>
+      </div>
+    </div>
+
+    <div class="campaign-bar">
+      <div class="control-group">
+        <label for="power-level-select">Уровень кампании</label>
+        <select id="power-level-select" class="jojo-select">
+          <option value="Sad">Sad (12 / 12)</option>
+          <option value="Minion">Minion (15 / 18)</option>
+          <option value="Low">Low (17 / 20)</option>
+          <option value="Medium-Low" selected>Medium-Low (19 / 23)</option>
+          <option value="Medium">Medium (21 / 25)</option>
+          <option value="Medium-High">Medium-High (22 / 27)</option>
+          <option value="High">High (23 / 30)</option>
+          <option value="Fabulous">Fabulous (24 / 32)</option>
+          <option value="Over Heaven">Over Heaven (26 / 40)</option>
+          <option value="Custom">Свой пул (Custom)</option>
+        </select>
+      </div>
+
+      <div class="control-group custom-pools-group" id="custom-pools-wrap" style="display:none;">
+        <label>База Юзер/Стенд</label>
+        <div class="inline-inputs">
+          <input type="number" id="custom-user-base" value="19" min="0" max="99" class="jojo-input-sm">
+          <span>/</span>
+          <input type="number" id="custom-stand-base" value="23" min="0" max="99" class="jojo-input-sm">
+        </div>
+      </div>
+
+      <div class="control-group">
+        <label for="pool-shift" title="До 2 очков можно перенести из одного пула в другой">Перенос очков (до ±2)</label>
+        <div class="shift-controls">
+          <button type="button" class="btn-mini" id="btn-shift-stand" title="В пул Стенда">→ Стенд</button>
+          <span id="pool-shift-label" class="shift-badge">0</span>
+          <button type="button" class="btn-mini" id="btn-shift-user" title="В пул Юзера">→ Юзер</button>
+          <label class="swap-check" title="Поменять пулы местами по согласованию с ДМом">
+            <input type="checkbox" id="pool-swap-check">
+            <span>⇄ Swap</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <label title="Доп. очки за развитие истории (Юзер / Стенд)">Доп. очки (XP)</label>
+        <div class="inline-inputs">
+          <input type="number" id="bonus-user-pts" value="0" min="-20" max="99" class="jojo-input-sm" title="Доп. очки Юзера">
+          <span>/</span>
+          <input type="number" id="bonus-stand-pts" value="0" min="-20" max="99" class="jojo-input-sm" title="Доп. очки Стенда">
+        </div>
+      </div>
+    </div>
+
+    <div class="points-summary">
+      <div class="pool-pill" id="user-pool-pill">
+        <span class="pool-label">Очки Юзера</span>
+        <span class="pool-val"><strong id="user-spent">0</strong> / <span id="user-total">19</span></span>
+      </div>
+      <div class="pool-pill" id="stand-pool-pill">
+        <span class="pool-label">Очки Стенда</span>
+        <span class="pool-val"><strong id="stand-spent">0</strong> / <span id="stand-total">23</span></span>
+      </div>
+      <div class="pool-pill independent-pill" id="indep-pool-pill" style="display:none;">
+        <span class="pool-label">Разум Стенда</span>
+        <span class="pool-val"><strong id="indep-spent">0</strong> / <span id="indep-total">0</span></span>
+      </div>
+    </div>
+
+    <div class="header-actions">
+      <button type="button" class="jojo-btn btn-gm" id="btn-gm-mode" title="Режим Мастера: снимает ограничения на стоимость способностей и перенос очков">👑 Режим ДМа: ВЫКЛ</button>
+      <button type="button" class="jojo-btn btn-secondary" id="btn-load-example" title="Загрузить пример из правил (Венделл Сандерс & Power Of Wings)">★ Пример (Венделл)</button>
+      <button type="button" class="jojo-btn btn-secondary" id="btn-export-json" title="Скачать JSON файл персонажа">💾 Сохранить</button>
+      <label class="jojo-btn btn-secondary file-btn" title="Загрузить JSON файл персонажа">
+        📂 Загрузить
+        <input type="file" id="input-import-json" accept=".json" hidden>
+      </label>
+      <button type="button" class="jojo-btn btn-danger" id="btn-reset-all" title="Сбросить лист">✕ Сброс</button>
+    </div>
+  </header>
+
+  <!-- Navigation Tabs -->
+  <nav class="main-tabs">
+    <button type="button" class="tab-btn active" data-tab="tab-character">
+      <span class="tab-icon">👤</span> 1. Лист персонажа &amp; Бой
+    </button>
+    <button type="button" class="tab-btn" data-tab="tab-rules">
+      <span class="tab-icon">📖</span> 2. Справочник правил
+    </button>
+    <button type="button" class="tab-btn tab-jump-btn" id="btn-jump-combat" title="Прокрутить к генератору бросков, ранам и гамбитам">
+      <span class="tab-icon">🎲</span> К бою ↓
+    </button>
+  </nav>
+
+  <!-- MAIN WORKSPACE -->
+  <main class="workspace">
+
+    <!-- ==================== TAB 1: CHARACTER & STAND SHEET ==================== -->
+    <section id="tab-character" class="tab-panel active">
+      <div class="sheet-grid">
+
+        <!-- LEFT COLUMN: USER (ЮЗЕР) -->
+        <div class="jojo-card user-card">
+          <div class="card-header">
+            <h2>「ЮЗЕР / USER」</h2>
+            <span class="card-tag">Проявление души</span>
+          </div>
+
+          <div class="identity-strip">
+            <div class="avatar-uploader" id="user-avatar-box">
+              <label class="avatar-frame" for="input-user-avatar" title="Нажмите, чтобы загрузить аватар Юзера">
+                <img id="user-avatar-img" alt="Аватар Юзера" hidden>
+                <div class="avatar-placeholder" id="user-avatar-placeholder">
+                  <span class="avatar-icon">👤</span>
+                  <span>Фото Юзера</span>
+                </div>
+              </label>
+              <input type="file" id="input-user-avatar" accept="image/*" hidden>
+              <button type="button" class="avatar-clear-btn" id="btn-clear-user-avatar" title="Удалить аватар Юзера" hidden>✕</button>
+            </div>
+            <div class="identity-fields">
+              <div class="field-box">
+                <label for="user-name">Имя персонажа</label>
+                <input type="text" id="user-name" class="jojo-input" placeholder="Например: Венделл Сандерс">
+              </div>
+              <div class="field-box">
+                <label for="user-species">Вид Юзера</label>
+                <select id="user-species" class="jojo-select">
+                  <option value="human">Обычный человек (0 очков)</option>
+                  <option value="freak1">Freak — Малозначительная особенность (1 очко Юзера)</option>
+                  <option value="freak2">Freak — Заметная особенность / Пришелец (2 очка Юзера)</option>
+                  <option value="freak3">Freak — Сверхъестественная способность (3 очка Юзера)</option>
+                  <option value="ghost">Ghost — Призрак 👻 (2 очка Юзера)</option>
+                  <option value="animal">Animal — Животное 🐾 (8 очков Юзера + 8 очков Стенда)</option>
+                  <option value="pillar">Pillar Man — Человек из колонны 🗿 (10 Юзера + 10 Стенда)</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <!-- Species info banner -->
+          <div id="species-info-box" class="info-banner" style="display:none;"></div>
+
+          <!-- S-Rank Bonus Selector for Animal / Pillar Man -->
+          <div id="species-s-selector-wrap" class="s-bonus-banner" style="display:none;">
+            <label for="species-s-stat" id="species-s-label">Бонус вида (Повышение до S):</label>
+            <select id="species-s-stat" class="jojo-select"></select>
+          </div>
+
+          <!-- HP / Hit Limit & Movement Summary Bar -->
+          <div class="vitals-strip">
+            <div class="vital-box hp-vital">
+              <div class="vital-top">
+                <span class="vital-title">ХП (Hit Limit)</span>
+                <select id="hp-max-select" class="jojo-select-mini" title="Максимум ХП по роли персонажа">
+                  <option value="1">Макс: 1 (Мелкий враг/NPC)</option>
+                  <option value="2" selected>Макс: 2 (PC в группе)</option>
+                  <option value="3">Макс: 3 (PC / Антагонист)</option>
+                  <option value="4">Макс: 4 (Босс / Одиночный PC)</option>
+                  <option value="5">Макс: 5 (Главный антагонист)</option>
+                </select>
+              </div>
+              <div class="hp-controls">
+                <button type="button" class="btn-step" id="btn-hp-minus">−</button>
+                <span class="hp-display" id="hp-current-display">2 / 2</span>
+                <button type="button" class="btn-step" id="btn-hp-plus">+</button>
+                <button type="button" class="btn-dark-det" id="btn-dark-determination" title="Тёмная решимость: Подняться при 0 ХП на ХП = -1">🔥 Тёмная решимость</button>
+              </div>
+              <div class="hp-status-badge" id="hp-status-badge">В строю</div>
+            </div>
+
+            <div class="vital-box move-vital">
+              <span class="vital-title">Перемещение Юзера</span>
+              <div class="move-val" id="user-move-display">16 м (8 кл.)</div>
+              <span class="move-sub" id="user-sprint-display">Бег (×1.5): 24 м (12 кл.)</span>
+            </div>
+          </div>
+
+          <!-- User Characteristics + User Radar Wheel -->
+          <div class="stand-stats-and-radar">
+            <div class="stand-stats-col">
+              <div class="section-subtitle">
+                <h3>Характеристики Юзера</h3>
+                <div class="randomize-btns">
+                  <button type="button" class="btn-mini" id="btn-user-rand-ea" title="Случайные статы Юзера от E до A">🎲 E–A</button>
+                  <button type="button" class="btn-mini" id="btn-user-rand-full" title="Полный рандом статов Юзера">🎲 Полный</button>
+                </div>
+              </div>
+
+              <div class="stats-table" id="user-stats-list">
+                <!-- Populated by JS: Body, Wit, Reason, Menacing, Pluck, Luck -->
+              </div>
+            </div>
+
+            <!-- User Stats Radar Wheel -->
+            <div class="radar-col">
+              <div class="radar-canvas-wrap">
+                <canvas id="userCanvas" width="300" height="300"></canvas>
+              </div>
+
+              <div class="radar-controls">
+                <div class="radar-ctrl-row">
+                  <label class="color-picker-label">
+                    <span>Цвет:</span>
+                    <input type="color" id="user_colour_radar" value="#9333ea">
+                  </label>
+                  <label class="radar-check">
+                    <input type="checkbox" id="user_transparent_colour" checked>
+                    <span>Прозрачность</span>
+                  </label>
+                </div>
+                <div class="radar-ctrl-row">
+                  <label class="radar-check">
+                    <input type="checkbox" id="user_part5_coin" checked>
+                    <span>Стиль Part 5 (Монета)</span>
+                  </label>
+                  <label class="radar-check">
+                    <input type="checkbox" id="user_sToQuestionmark">
+                    <span>Заменить «S» на «?»</span>
+                  </label>
+                </div>
+                <button type="button" class="btn-mini btn-fullwidth" id="btn-download-user-chart">🖼 Скачать PNG колеса Юзера</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Luck Resource Tracker -->
+          <div class="resource-box luck-resource-box">
+            <div class="res-header">
+              <h4>🍀 Ресурс Удачи (Luck)</h4>
+              <button type="button" class="btn-mini" id="btn-restore-temp-luck" title="Восстановить временные очки Удачи (конец сессии)">↻ Восстановить врем.</button>
+            </div>
+            <div class="res-trackers">
+              <div class="res-item">
+                <span>Временная Удача (на сессию):</span>
+                <div class="counter-ctrl">
+                  <button type="button" class="btn-step-sm" id="luck-temp-minus">−</button>
+                  <strong id="luck-temp-val">2 / 2</strong>
+                  <button type="button" class="btn-step-sm" id="luck-temp-plus">+</button>
+                </div>
+              </div>
+              <div class="res-item">
+                <span>В ставке Гамбита:</span>
+                <strong id="luck-staked-val" class="accent-text">0</strong>
+              </div>
+              <div class="res-item">
+                <span>Доступно сейчас:</span>
+                <strong id="luck-avail-val" class="highlight-val">2</strong>
+              </div>
+              <div class="res-item">
+                <span>Постоянное сжигание ранга:</span>
+                <div class="counter-ctrl">
+                  <button type="button" class="btn-mini btn-burn" id="btn-burn-luck" title="Навсегда сжечь 1 ранг Luck (до Ø)">🔥 Сжечь ранг</button>
+                  <button type="button" class="btn-mini" id="btn-unburn-luck" title="Отменить сжигание ранга">↶</button>
+                  <span id="luck-burned-badge" class="burn-badge">Сожжено: 0</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Biography & Inventory -->
+          <div class="section-subtitle">
+            <h3>Биография и Личность</h3>
+            <span class="hint-text">Даёт преимущество +Убеждения (Muda...)</span>
+          </div>
+
+          <div class="form-row two-col">
+            <div class="field-box">
+              <label for="user-traits">Черты личности и Философия</label>
+              <textarea id="user-traits" rows="2" class="jojo-textarea" placeholder="Принципы, привычки, коронные фразы..."></textarea>
+            </div>
+            <div class="field-box">
+              <label for="user-species-desc">Описание особенности вида (Freak/Призрак/и т.д.)</label>
+              <textarea id="user-species-desc" rows="2" class="jojo-textarea" placeholder="Присоски, гадание, рана призрака..."></textarea>
+            </div>
+          </div>
+
+          <div class="field-box">
+            <label for="user-bio">Предыстория и Биография</label>
+            <textarea id="user-bio" rows="4" class="jojo-textarea" placeholder="История получения Стенда, цели персонажа..."></textarea>
+          </div>
+
+          <div class="form-row items-row">
+            <div class="field-box grow">
+              <label for="user-items">Ценные вещи (до 3 предметов из реальной жизни)</label>
+              <input type="text" id="user-items" class="jojo-input" placeholder="Например: ноутбук, модное пальто, катана">
+            </div>
+            <div class="field-box item-cost-box">
+              <label for="user-items-cost">Оценка ДМа (очки)</label>
+              <input type="number" id="user-items-cost" class="jojo-input" value="0" min="0" max="15">
+            </div>
+          </div>
+        </div>
+
+        <!-- RIGHT COLUMN: STAND / POWER SOURCE (СТЕНД / ИСТОЧНИК СИЛЫ) -->
+        <div class="jojo-card stand-card">
+          <div class="card-header stand-header">
+            <div class="stand-header-left">
+              <h2>「СТЕНД / ИСТОЧНИК СИЛЫ」</h2>
+              <span class="card-tag" id="power-source-subtitle">Проявление боевого духа</span>
+            </div>
+            <div class="power-mode-selector">
+              <label for="power-source-type">Источник силы:</label>
+              <select id="power-source-type" class="jojo-select">
+                <option value="stand">Стенд (Stand)</option>
+                <option value="hamon">Воин Хамона 🌊</option>
+                <option value="vampire">Вампир 🧛 / Маска</option>
+                <option value="cyborg">Киборг 🤖</option>
+                <option value="hybrid">Стенд + Другой источник</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="identity-strip">
+            <div class="avatar-uploader" id="stand-avatar-box">
+              <label class="avatar-frame" for="input-stand-avatar" title="Нажмите, чтобы загрузить арт Стенда">
+                <img id="stand-avatar-img" alt="Аватар Стенда" hidden>
+                <div class="avatar-placeholder" id="stand-avatar-placeholder">
+                  <span class="avatar-icon">⭐</span>
+                  <span>Арт Стенда</span>
+                </div>
+              </label>
+              <input type="file" id="input-stand-avatar" accept="image/*" hidden>
+              <button type="button" class="avatar-clear-btn" id="btn-clear-stand-avatar" title="Удалить аватар Стенда" hidden>✕</button>
+            </div>
+            <div class="identity-fields">
+              <div class="field-box">
+                <label for="stand-name">Название Стенда / Стиля</label>
+                <div class="stand-name-input-wrap">
+                  <span class="bracket">「</span>
+                  <input type="text" id="stand-name" class="jojo-input stand-name-input" placeholder="Power Of Wings">
+                  <span class="bracket">」</span>
+                </div>
+              </div>
+              <div class="field-box" id="hybrid-secondary-box" style="display:none;">
+                <label for="secondary-power-type">Второй источник силы (общий пул Стенда)</label>
+                <select id="secondary-power-type" class="jojo-select">
+                  <option value="hamon">Воин Хамона 🌊</option>
+                  <option value="vampire">Вампир 🧛</option>
+                  <option value="cyborg">Киборг 🤖</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <!-- Stand Archetypes (Типы Стендов) -->
+          <div id="stand-types-section">
+            <div class="section-subtitle">
+              <h3>Архетипы и Типы Стенда</h3>
+              <span class="hint-text">Можно сочетать несколько</span>
+            </div>
+            <div class="archetypes-grid" id="stand-archetypes-grid">
+              <!-- Populated by JS -->
+            </div>
+
+            <!-- Act Stand Controls (shown if Act is checked) -->
+            <div id="act-stand-controls" class="act-controls-box" style="display:none;">
+              <div class="act-top">
+                <label for="act-max-select">Макс. Актов (уменьшает пул каждого Акта):</label>
+                <select id="act-max-select" class="jojo-select-mini">
+                  <option value="2">2 Акта (Пул ×3/4 вверх)</option>
+                  <option value="3">3 Акта (Пул ×2/3 вверх)</option>
+                  <option value="4">Act 4 (Альтернативный ×4/3)</option>
+                </select>
+              </div>
+              <div class="act-switcher" id="act-tabs-bar">
+                <button type="button" class="act-tab-btn active" data-act="1">ACT 1</button>
+                <button type="button" class="act-tab-btn" data-act="2">ACT 2</button>
+                <button type="button" class="act-tab-btn" data-act="3" style="display:none;">ACT 3</button>
+                <button type="button" class="act-tab-btn" data-act="4" style="display:none;">ACT 4</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Special Source Mechanics Banner (Hamon / Vampire / Cyborg) -->
+          <div id="alt-source-mechanics" class="alt-mechanics-panel" style="display:none;"></div>
+
+          <!-- STAND STATS + SPOOKY GHOSTWRITER RADAR CHART -->
+          <div class="stand-stats-and-radar">
+            <div class="stand-stats-col">
+              <div class="section-subtitle">
+                <h3 id="stand-stats-heading">Характеристики Стенда</h3>
+                <div class="randomize-btns">
+                  <button type="button" class="btn-mini" id="btn-rand-ea" title="Случайные статы от E до A">🎲 E–A</button>
+                  <button type="button" class="btn-mini" id="btn-rand-full" title="Полный рандом (включая Ø, S, ∞)">🎲 Полный</button>
+                </div>
+              </div>
+
+              <div class="stats-table" id="stand-stats-list">
+                <!-- Populated by JS: Power, Speed, Range, Durability, Precision, Learning -->
+              </div>
+
+              <!-- Stand Range & Movement Computed Bar -->
+              <div class="stand-computed-bar">
+                <div class="comp-item">
+                  <span class="comp-label" id="range-meaning-label">Эффективный радиус:</span>
+                  <strong id="stand-range-display">6 м (Отзыв до 3 м)</strong>
+                </div>
+                <div class="comp-item">
+                  <span class="comp-label">Движение Стенда:</span>
+                  <strong id="stand-move-display">Свободно внутри радиуса</strong>
+                </div>
+              </div>
+            </div>
+
+            <!-- Spooky Ghostwriter Stand Maker Radar Chart -->
+            <div class="radar-col">
+              <div class="radar-canvas-wrap">
+                <canvas id="myCanvas" width="300" height="300"></canvas>
+                <!-- Hidden preload images from spooky-ghostwriter standmaker -->
+                <img id="stats" src="assets/stats.png" alt="Stand Stats" hidden>
+                <img id="coin" src="assets/coin.png" alt="Part 5 Coin" hidden>
+                <img id="stats_noring" src="assets/stats_noring.png" alt="Stand Stats No Ring" hidden>
+              </div>
+
+              <div class="radar-controls">
+                <div class="radar-ctrl-row">
+                  <label class="color-picker-label">
+                    <span>Цвет:</span>
+                    <input type="color" id="colour_radar" value="#e11d48">
+                  </label>
+                  <label class="radar-check">
+                    <input type="checkbox" id="transparent_colour" checked>
+                    <span>Прозрачность</span>
+                  </label>
+                </div>
+                <div class="radar-ctrl-row">
+                  <label class="radar-check">
+                    <input type="checkbox" id="part5_coin" checked>
+                    <span>Стиль Part 5 (Монета)</span>
+                  </label>
+                  <label class="radar-check">
+                    <input type="checkbox" id="sToQuestionmark">
+                    <span>Заменить «S» на «?»</span>
+                  </label>
+                </div>
+                <button type="button" class="btn-mini btn-fullwidth" id="btn-download-chart">🖼 Скачать PNG колеса статов</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Independent Stand Mental Stats (shown if Independent is checked) -->
+          <div id="independent-stats-section" class="indep-section" style="display:none;">
+            <div class="section-subtitle">
+              <h3>🧠 Разум Независимого Стенда (Independent)</h3>
+              <span class="hint-text">Пул = Ранги Learning × 1.5 (без Body и Luck)</span>
+            </div>
+            <div class="stats-table" id="indep-stats-list">
+              <!-- Wit, Reason, Menacing, Pluck for Independent Stand -->
+            </div>
+          </div>
+
+          <!-- Learning Resource & Progression Tracker -->
+          <div class="resource-box learning-resource-box">
+            <div class="res-header">
+              <h4 id="learning-box-title">💡 Ресурс Обучения (Learning) и Развитие</h4>
+              <span class="hint-text">1 очко Learning в бою = +1 Преимущество (кап до +4)</span>
+            </div>
+            <div class="res-trackers">
+              <div class="res-item">
+                <span>Пост. очки Learning:</span>
+                <strong id="learning-perm-avail" class="highlight-val">4</strong>
+              </div>
+              <div class="res-item">
+                <span>Сожжено рангов:</span>
+                <div class="counter-ctrl">
+                  <button type="button" class="btn-mini btn-burn" id="btn-burn-learning" title="Постоянно сжечь 1 ранг Learning">🔥 Сжечь</button>
+                  <button type="button" class="btn-mini" id="btn-unburn-learning" title="Вернуть сожжённый ранг">↶</button>
+                  <span id="learning-burned-badge" class="burn-badge">0</span>
+                </div>
+              </div>
+              <div class="res-item" id="temp-learning-item" style="display:none;">
+                <span>Врем. пул Learning (Хамон/Вампир/Киборг):</span>
+                <div class="counter-ctrl">
+                  <button type="button" class="btn-step-sm" id="learning-temp-minus">−</button>
+                  <strong id="learning-temp-val">0 / 0</strong>
+                  <button type="button" class="btn-step-sm" id="learning-temp-plus">+</button>
+                </div>
+              </div>
+              <div class="res-item">
+                <span>Счётчик боёв (1 бой = 1 очко открытия):</span>
+                <div class="counter-ctrl">
+                  <button type="button" class="btn-step-sm" id="fights-minus">−</button>
+                  <strong id="fights-count-val">0</strong>
+                  <button type="button" class="btn-step-sm" id="fights-plus">+</button>
+                  <button type="button" class="btn-mini" id="fights-reset" title="Обнулить счётчик после открытия способности">Сброс</button>
+                </div>
+              </div>
+            </div>
+            <div class="learning-unlocks-bar">
+              <button type="button" class="btn-unlock" data-cost="1" data-type="Лазейка (Loophole)">+ Лазейка (−1 пост.)</button>
+              <button type="button" class="btn-unlock" data-cost="2" data-type="Импровизация (Improvisation)">+ Импровизация (−2 пост.)</button>
+              <button type="button" class="btn-unlock" data-cost="3" data-type="Изобретение (Invention)">+ Изобретение (−3 пост.)</button>
+              <button type="button" class="btn-unlock" data-cost="4" data-type="Эволюция (Evolution)">+ Эволюция (−4 пост.)</button>
+            </div>
+          </div>
+
+          <!-- Stand Abilities & Properties -->
+          <div class="section-subtitle">
+            <h3 id="abilities-section-title">Способности и Свойства (Макс. 6 очков на осн. способность)</h3>
+            <span id="ability-cap-badge" class="shift-badge">Очки способностей: 4 / 6</span>
+          </div>
+
+          <div class="abilities-container" id="abilities-list">
+            <!-- Populated by JS -->
+          </div>
+          <div class="ability-actions-row">
+            <button type="button" class="jojo-btn btn-secondary btn-sm" id="btn-add-ability">+ Добавить Способность / Овердрайв / Апгрейд</button>
+            <button type="button" class="jojo-btn btn-secondary btn-sm" id="btn-add-property">+ Добавить Свойство (Property, ~3 очка)</button>
+          </div>
+
+          <div class="field-box" style="margin-top: 12px;">
+            <label for="stand-design">Дизайн, внешность и проявление Стенда</label>
+            <textarea id="stand-design" rows="3" class="jojo-textarea" placeholder="Опишите внешний вид, узоры, звуковые эффекты..."></textarea>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- ==================== COMBAT, DICE ROLLER & GAMBITS ==================== -->
+      <div id="combat-section" class="combat-section">
+        <div class="combat-section-banner">
+          <span class="combat-banner-line"></span>
+          <h2>⚔️ БОЙ, БРОСКИ D6, РАНЫ И ГАМБИТЫ</h2>
+          <span class="combat-banner-line"></span>
+        </div>
+        <div class="combat-grid">
+
+        <!-- DICE ROLLER & ACTION BUILDER -->
+        <div class="jojo-card roller-card">
+          <div class="card-header">
+            <h2>「ГЕНЕРАТОР БРОСКОВ D6」</h2>
+            <span class="card-tag">1–4 = 0 | 5–6 = +1 Успех</span>
+          </div>
+
+          <!-- Action Mode Switcher -->
+          <div class="action-mode-bar">
+            <label class="mode-radio active">
+              <input type="radio" name="roll-mode" value="compound" checked>
+              <span>Полноценное Действие / Реакция (Подготовка + Выполнение)</span>
+            </label>
+            <label class="mode-radio">
+              <input type="radio" name="roll-mode" value="simple">
+              <span>Простое действие («Я бью», «Я убегаю» — 1 стат ×1.5 кубов, без преимуществ)</span>
+            </label>
+          </div>
+
+          <!-- Preparation & Execution Selectors -->
+          <div class="roller-selectors">
+            <div class="roller-stat-box">
+              <label for="roll-stat-1" id="roll-stat-1-label">1. Подготовка (Характеристика 1)</label>
+              <select id="roll-stat-1" class="jojo-select"></select>
+              <input type="text" id="roll-desc-1" class="jojo-input" placeholder="Напр.: Бросаю песок врагу в глаза...">
+            </div>
+
+            <div class="roller-plus" id="roller-plus-sign">+</div>
+
+            <div class="roller-stat-box" id="roll-stat-2-wrap">
+              <label for="roll-stat-2">2. Выполнение (Характеристика 2 / Dual Heat)</label>
+              <select id="roll-stat-2" class="jojo-select"></select>
+              <input type="text" id="roll-desc-2" class="jojo-input" placeholder="Напр.: ...и наношу удар Стендом в слепую зону!">
+            </div>
+          </div>
+
+          <div class="roller-modifiers-row">
+            <div class="field-box">
+              <label for="roll-extra-dice">Доп. кубики (±D6)</label>
+              <input type="number" id="roll-extra-dice" class="jojo-input" value="0" min="-10" max="20">
+            </div>
+            <div class="field-box">
+              <label for="roll-dc">Сложность DC (или Сумма Реакции врага)</label>
+              <select id="roll-dc" class="jojo-select">
+                <option value="0">DC 0 — Тривиальная (Авто)</option>
+                <option value="1">DC 1 — Лёгкая (Отодвинуть шкаф)</option>
+                <option value="2" selected>DC 2 — Сложная (Выбить дверь)</option>
+                <option value="3">DC 3 — Опасная (Увернуться от стрелы)</option>
+                <option value="4">DC 4 — Геркулесова (Встать после взрыва)</option>
+                <option value="5">DC 5 — Экстраординарная (Поймать пулю)</option>
+                <option value="6">DC 6 — Сверхчеловеческая (Отбить каток)</option>
+                <option value="7">DC 7 — Невероятная (Скорость света)</option>
+                <option value="8">DC 8 — Сюрреалистичная (Графит в алмаз)</option>
+                <option value="9">DC 9 — Абсурдная (Рикошет на 4 мили)</option>
+                <option value="10">DC 10+ — Почти невозможная</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Advantages Section -->
+          <div class="advantages-panel" id="advantages-panel">
+            <div class="adv-header">
+              <h4>Преимущества (Расширяют диапазон успешных кубов)</h4>
+              <span class="adv-threshold-badge" id="adv-threshold-badge">Активные кубы: 5–6</span>
+            </div>
+
+            <div class="adv-checks-grid">
+              <label class="adv-check-card">
+                <input type="checkbox" class="adv-checkbox" id="adv-hype">
+                <div class="adv-card-body">
+                  <strong>+Хайп (Nani?!)</strong>
+                  <span>Зрелищность, правило крутости и оригинальность</span>
+                </div>
+              </label>
+              <label class="adv-check-card">
+                <input type="checkbox" class="adv-checkbox" id="adv-tactic">
+                <div class="adv-card-body">
+                  <strong>+Тактика (Toyu!)</strong>
+                  <span>Нестандартная тактика, окружение и хитрость</span>
+                </div>
+              </label>
+              <label class="adv-check-card">
+                <input type="checkbox" class="adv-checkbox" id="adv-conviction">
+                <div class="adv-card-body">
+                  <strong>+Убеждения (Muda...)</strong>
+                  <span>Верность биографии и философии (даже во вред)</span>
+                </div>
+              </label>
+            </div>
+
+            <div class="adv-extra-bar">
+              <label class="inline-ctrl">
+                <span>Бонус от Фаджа / Муллигана (+1, кап 3):</span>
+                <input type="number" id="adv-luck-bonus" value="0" min="0" max="3" class="jojo-input-sm">
+              </label>
+              <label class="inline-ctrl">
+                <span>Очки Learning / Сендо (кап до +4!):</span>
+                <input type="number" id="adv-learning-bonus" value="0" min="0" max="4" class="jojo-input-sm">
+              </label>
+            </div>
+          </div>
+
+          <!-- Roll Button -->
+          <div class="roll-cta-wrap">
+            <button type="button" class="jojo-btn btn-roll-mega" id="btn-execute-roll">
+              ORA ORA ORA! — БРОСИТЬ <span id="roll-total-dice-badge">6d6</span>
+            </button>
+          </div>
+
+          <!-- Roll Results Display -->
+          <div id="roll-result-panel" class="roll-result-panel" style="display:none;">
+            <div class="dice-tray" id="dice-tray"></div>
+            <div class="roll-outcome-grid">
+              <div class="outcome-metric">
+                <span>Успехов (Сумма):</span>
+                <strong id="res-successes">0</strong>
+              </div>
+              <div class="outcome-metric">
+                <span>Сложность (DC):</span>
+                <strong id="res-dc">2</strong>
+              </div>
+              <div class="outcome-metric">
+                <span>Разница:</span>
+                <strong id="res-diff">+0</strong>
+              </div>
+            </div>
+            <div class="outcome-banner" id="res-outcome-banner"></div>
+            <div class="severity-banner" id="res-severity-banner"></div>
+
+            <!-- Post-roll Luck actions -->
+            <div class="post-roll-actions">
+              <button type="button" class="btn-mini" id="btn-post-mulligan" title="Потратить 4 врем. Удачи: +1 Преимущество ПОСЛЕ броска (макс +3)">🍀 Mulligan — Переброс (−4 врем. Luck)</button>
+              <button type="button" class="btn-mini" id="btn-post-persist" title="Потратить 2 пост. Удачи: превратить провал в Bizarre ничью (без Hit)">🔥 Persist — Упорство (−2 пост. Luck)</button>
+              <button type="button" class="btn-mini btn-danger" id="btn-apply-hit-to-me" title="Применить этот Hit по своему персонажу">🩸 Получить этот Hit</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- RIGHT COLUMN: ACTIVE HITS, LUCK SPENDERS & GAMBITS -->
+        <div class="combat-right-col">
+
+          <!-- Active Injuries / Hits Tracker -->
+          <div class="jojo-card hits-card">
+            <div class="card-header">
+              <h2>「ПОЛУЧЕННЫЕ РАНЫ (HITS)」</h2>
+              <span class="card-tag">Снизьте тяжесть до 0 для исцеления ХП</span>
+            </div>
+
+            <div id="active-hits-list" class="hits-list">
+              <!-- Populated by JS -->
+            </div>
+
+            <div class="add-hit-bar">
+              <input type="text" id="new-hit-desc" class="jojo-input" placeholder="Описание раны (напр. Сломано запястье)">
+              <select id="new-hit-severity" class="jojo-select-mini">
+                <option value="1">Тяжесть 1 (Незначит.)</option>
+                <option value="2">Тяжесть 2 (Средняя)</option>
+                <option value="3">Тяжесть 3 (Серьёзная)</option>
+                <option value="4">Тяжесть 4 (Тяжёлая)</option>
+                <option value="5">Тяжесть 5 (Критическая)</option>
+                <option value="6">Тяжесть 6 (Ужасающая)</option>
+                <option value="7">Тяжесть 7+ (Мясорубка)</option>
+                <option value="9">Тяжесть 9 (Солнце/Хамон)</option>
+              </select>
+              <button type="button" class="jojo-btn btn-danger btn-sm" id="btn-add-hit">+ Нанести Hit</button>
+            </div>
+          </div>
+
+          <!-- Quick Luck Moves -->
+          <div class="jojo-card luck-moves-card">
+            <div class="card-header">
+              <h2>「ПРИЁМЫ УДАЧИ (LUCK)」</h2>
+              <span class="card-tag">Быстрое применение</span>
+            </div>
+            <div class="luck-btns-grid">
+              <button type="button" class="luck-action-btn" data-luck-cost="1" data-luck-name="Feint (Финт)">
+                <strong>Feint — Финт (−1 врем.)</strong>
+                <span>Сменить Действие/Реакцию после объявления врага до броска</span>
+              </button>
+              <button type="button" class="luck-action-btn" data-luck-cost="2" data-luck-name="Fudge (Подтасовка)">
+                <strong>Fudge — Подтасовка (−2 врем.)</strong>
+                <span>+1 Преимущество ДО броска кубов (макс. +3)</span>
+              </button>
+              <button type="button" class="luck-action-btn" data-luck-cost="3" data-luck-name="Flashback (Флэшбэк)">
+                <strong>Flashback — Флэшбэк (−3 врем.)</strong>
+                <span>Реткон детали в реальность («В пистолете всё же были пули...»)</span>
+              </button>
+              <button type="button" class="luck-action-btn" data-luck-cost="4" data-luck-name="Mulligan (Переброс)">
+                <strong>Mulligan — Переброс (−4 врем.)</strong>
+                <span>+1 Преимущество ПОСЛЕ результатов броска (макс. +3)</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- GAMBITS (Скрытые ловушки) -->
+          <div class="jojo-card gambits-card">
+            <div class="card-header">
+              <h2>「ГАМБИТЫ / GAMBITS」</h2>
+              <span class="card-tag">Ставка ½ цены (округл. вверх) • Лицом вниз</span>
+            </div>
+
+            <div class="gambit-creator">
+              <div class="form-row two-col">
+                <div class="field-box">
+                  <label for="gambit-bonus-type">Желаемый Бонус от Удачи</label>
+                  <select id="gambit-bonus-type" class="jojo-select">
+                    <option value="Feint" data-stake="1">Feint — Финт (Обычно 1 → Ставка: 1 Luck)</option>
+                    <option value="Fudge" data-stake="1">Fudge — Подтасовка (Обычно 2 → Ставка: 1 Luck)</option>
+                    <option value="Flashback" data-stake="2" selected>Flashback — Флэшбэк (Обычно 3 → Ставка: 2 Luck)</option>
+                    <option value="Mulligan" data-stake="2">Mulligan — Переброс (Обычно 4 → Ставка: 2 Luck)</option>
+                    <option value="Persist" data-stake="1">Persist — Упорство (Обычно 2 → Ставка: 1 Luck)</option>
+                  </select>
+                </div>
+                <div class="field-box">
+                  <label for="gambit-trigger">1) Условие (Trigger) — действие врага / среды</label>
+                  <input type="text" id="gambit-trigger" class="jojo-input" placeholder="Напр.: Если любой источник огня коснётся песка">
+                </div>
+              </div>
+              <div class="form-row">
+                <div class="field-box grow">
+                  <label for="gambit-result">2) Результат при активации (Скрыто до переворота карточки)</label>
+                  <input type="text" id="gambit-result" class="jojo-input" placeholder="Напр.: Я заранее заложил в песок горючие соли — взрыв!">
+                </div>
+                <button type="button" class="jojo-btn btn-primary" id="btn-place-gambit">🃏 Заложить Гамбит (Лицом вниз)</button>
+              </div>
+            </div>
+
+            <div id="gambits-list" class="gambits-list">
+              <!-- Populated by JS -->
+            </div>
+          </div>
+
+        </div>
+
+      </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: RULES REFERENCE ==================== -->
+    <section id="tab-rules" class="tab-panel">
+      <div class="rules-grid">
+        <div class="jojo-card">
+          <div class="card-header">
+            <h2>「ТАБЛИЦА РАЗНИЦЫ И ТЯЖЕСТИ HIT」</h2>
+          </div>
+          <table class="ref-table">
+            <thead>
+              <tr>
+                <th>Разница</th>
+                <th>Исход броска</th>
+                <th>Тяжесть Hit (при атаке)</th>
+                <th>Пример травмы</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr class="row-over">
+                <td><strong>+3 и выше</strong></td>
+                <td>☆Оверпозинг☆ (Да + благоприятная деталь)</td>
+                <td>3: Серьёзная / 4: Тяжёлая / 5: Критическая / 6: Ужасающая / 7+: Мясорубка</td>
+                <td>Разрыв мышц (+3), Пробиты рёбра (+4), Отсечена рука (+5), Рассечено лёгкое (+6), Перебит позвоночник (7+)</td>
+              </tr>
+              <tr class="row-succ">
+                <td><strong>+2</strong></td>
+                <td>Дополнительный успех (Да, ещё лучше)</td>
+                <td>2 — Средняя</td>
+                <td>Перелом кости запястья, кисть повисает</td>
+              </tr>
+              <tr class="row-succ">
+                <td><strong>+1</strong></td>
+                <td>Успех (Да)</td>
+                <td>1 — Незначительная</td>
+                <td>Повреждены нервы пальца, онемение</td>
+              </tr>
+              <tr class="row-bizarre">
+                <td><strong>0</strong></td>
+                <td><strong>Bizarre ничья!</strong> (Странное осложнение)</td>
+                <td>0 — Нет Hit</td>
+                <td>Никто не побеждает, ситуация странно меняется; атакующий сразу пробует новое действие</td>
+              </tr>
+              <tr class="row-fail">
+                <td><strong>−1</strong></td>
+                <td>Провал (Нет)</td>
+                <td>—</td>
+                <td>Действие не удалось</td>
+              </tr>
+              <tr class="row-fail">
+                <td><strong>−2</strong></td>
+                <td>Дополнительный провал (Нет + хуже)</td>
+                <td>—</td>
+                <td>Провал с неприятным последствием</td>
+              </tr>
+              <tr class="row-under">
+                <td><strong>−3 и ниже</strong></td>
+                <td>☆Недопозинг☆ (Провал с новым поворотом)</td>
+                <td>—</td>
+                <td>Провал открывает неожиданный поворот сюжета</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="jojo-card">
+          <div class="card-header">
+            <h2>「ТАБЛИЦА РАНГОВ, КУБИКОВ И ПЕРЕМЕЩЕНИЯ」</h2>
+          </div>
+          <table class="ref-table">
+            <thead>
+              <tr>
+                <th>Ранг</th>
+                <th>Кубики</th>
+                <th>Стоимость</th>
+                <th>Очки Luck / Learning</th>
+                <th>Body: Перемещение</th>
+                <th>Range Стенда</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Ø (NONE)</strong></td>
+                <td>Авто-провал (0)</td>
+                <td><strong>+1 очко в пул</strong></td>
+                <td>0</td>
+                <td>0 м (0 кл.)</td>
+                <td>0 м (На себя)</td>
+              </tr>
+              <tr>
+                <td><strong>E</strong></td>
+                <td>1d6</td>
+                <td>1 очко</td>
+                <td>1</td>
+                <td>4 м (2 кл.)</td>
+                <td>2 м</td>
+              </tr>
+              <tr>
+                <td><strong>D</strong></td>
+                <td>2d6</td>
+                <td>2 очка</td>
+                <td>2</td>
+                <td>8 м (4 кл.)</td>
+                <td>6 м</td>
+              </tr>
+              <tr>
+                <td><strong>C</strong></td>
+                <td>3d6</td>
+                <td>3 очка</td>
+                <td>3</td>
+                <td>12 м (6 кл.)</td>
+                <td>12 м</td>
+              </tr>
+              <tr>
+                <td><strong>B</strong></td>
+                <td>4d6</td>
+                <td>4 очка</td>
+                <td>4</td>
+                <td>16 м (8 кл.)</td>
+                <td>24 м</td>
+              </tr>
+              <tr>
+                <td><strong>A</strong></td>
+                <td>5d6</td>
+                <td>5 очков</td>
+                <td>5</td>
+                <td>20 м (10 кл.)</td>
+                <td>48 м</td>
+              </tr>
+              <tr>
+                <td><strong>S</strong></td>
+                <td>7d6</td>
+                <td>Вид / С дебаффом</td>
+                <td>7</td>
+                <td>28 м (14 кл.)</td>
+                <td>Всё игровое поле</td>
+              </tr>
+              <tr>
+                <td><strong>∞</strong></td>
+                <td>10d6</td>
+                <td>Не приобрести</td>
+                <td>10</td>
+                <td>40 м (20 кл.)</td>
+                <td>Весь мир</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="jojo-card">
+          <div class="card-header">
+            <h2>「ПОРЯДОК ХОДА И ОСМОТР (WIT)」</h2>
+          </div>
+          <div class="rules-text-cols">
+            <div>
+              <h4>Структура Хода (5–7 сек)</h4>
+              <ol class="rules-list">
+                <li><strong>Потратить Learning</strong> для развития новой способности или получения Преимуществ (1 очко = +1 Преимущество, до +4).</li>
+                <li><strong>Подготовка</strong> (мелкое действие: призыв/отзыв Стенда, бросок песка, прыжок).</li>
+                <li><strong>Выполнение</strong> (основная атака/действие, логически следующее из подготовки). <em>Часть 2 или 3 можно передать союзнику через <strong>Dual Heat</strong> (1 раз в раунд на союзника).</em></li>
+                <li><strong>ИЛИ Закладывание Гамбита</strong> вместо всего действия (лицом вниз, активируется не в этот ход).</li>
+                <li><strong>Перемещение</strong> (всегда доступно; либо потратить всё действие на бег ×1.5).</li>
+              </ol>
+            </div>
+            <div>
+              <h4>Осмотреться (DC Поиска через Wit)</h4>
+              <ul class="rules-list">
+                <li><strong>DC 0 (Очевидно):</strong> В 2 метрах от вас.</li>
+                <li><strong>DC 1–2 (Отчётливо видно):</strong> Нужно пару секунд, чтобы найти взглядом.</li>
+                <li><strong>DC 3–5 (Привлекает внимание):</strong> Незаметная обычному человеку деталь.</li>
+                <li><strong>DC 6–7 (Спрятано):</strong> Скрытый отсек в столе, пропавшая страница.</li>
+                <li><strong>DC 8–9 (Невидимо):</strong> Микроскопическое или идеально спрятанное.</li>
+                <li><strong>DC 10+ (Не существует):</strong> За гранью человеческого понимания.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
