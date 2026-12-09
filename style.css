@@ -1029,7 +1029,8 @@ body {
   margin-top: 8px;
 }
 
-.btn-unlock {
+.btn-unlock,
+.btn-persist-luck {
   flex: 1;
   min-width: 120px;
   background: var(--bg-panel-alt);

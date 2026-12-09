@@ -933,7 +933,7 @@ function initControls() {
     saveAndRender();
   });
 
-  document.querySelectorAll('.btn-unlock').forEach(btn => {
+  document.querySelectorAll('.learning-unlocks-bar .btn-unlock[data-cost]').forEach(btn => {
     btn.addEventListener('click', () => {
       const cost = parseInt(btn.dataset.cost) || 1;
       const typeName = btn.dataset.type;
