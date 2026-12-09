@@ -284,6 +284,11 @@
                 </div>
               </div>
             </div>
+            <div class="luck-persist-bar">
+              <button type="button" class="btn-unlock btn-persist-luck" id="btn-resource-persist" title="После проваленного Действия или Реакции выполнить другое, как при Bizarre ничьей (Hit не наносится)">
+                🔥 Persist — Упорство (−2 пост. ранга Luck): провал → Bizarre ничья, без Hit
+              </button>
+            </div>
           </div>
 
           <!-- Biography & Inventory -->
@@ -745,6 +750,10 @@
                 <strong>Mulligan — Переброс (−4 врем.)</strong>
                 <span>+1 Преимущество ПОСЛЕ результатов броска (макс. +3)</span>
               </button>
+              <button type="button" class="luck-action-btn luck-action-perm" data-luck-perm="true" data-luck-cost="2" data-luck-name="Persist (Упорство)">
+                <strong>🔥 Persist — Упорство (−2 пост.)</strong>
+                <span>После проваленного Действия или Реакции выполнить другое, как при Bizarre ничьей (Hit не наносится)</span>
+              </button>
             </div>
           </div>
 
@@ -764,7 +773,6 @@
                     <option value="Fudge" data-stake="1">Fudge — Подтасовка (Обычно 2 → Ставка: 1 Luck)</option>
                     <option value="Flashback" data-stake="2" selected>Flashback — Флэшбэк (Обычно 3 → Ставка: 2 Luck)</option>
                     <option value="Mulligan" data-stake="2">Mulligan — Переброс (Обычно 4 → Ставка: 2 Luck)</option>
-                    <option value="Persist" data-stake="1">Persist — Упорство (Обычно 2 → Ставка: 1 Luck)</option>
                   </select>
                 </div>
                 <div class="field-box">

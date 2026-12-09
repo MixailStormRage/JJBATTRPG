@@ -711,6 +711,8 @@ function initControls() {
     }
   });
 
+  document.getElementById('btn-resource-persist').addEventListener('click', triggerPersistLuck);
+
   // Bio & Items
   document.getElementById('user-traits').addEventListener('input', e => {
     state.user.traits = e.target.value;
@@ -1010,19 +1012,7 @@ function initControls() {
     recalculateLastRollOutcome();
   });
 
-  document.getElementById('btn-post-persist').addEventListener('click', () => {
-    const availPermLuck = Math.max(0, state.user.stats.luck - state.user.luckBurned);
-    if (availPermLuck < 2) {
-      alert('Недостаточно постоянных рангов Удачи для Persist (нужно сжечь 2 постоянных ранга)!');
-      return;
-    }
-    state.user.luckBurned += 2;
-    if (state.combat.lastRoll) {
-      state.combat.lastRoll.persisted = true;
-    }
-    saveAndRender();
-    recalculateLastRollOutcome();
-  });
+  document.getElementById('btn-post-persist').addEventListener('click', triggerPersistLuck);
 
   document.getElementById('btn-apply-hit-to-me').addEventListener('click', () => {
     if (!state.combat.lastRoll) return;
@@ -1043,6 +1033,10 @@ function initControls() {
   // Quick Luck Moves
   document.querySelectorAll('.luck-action-btn').forEach(btn => {
     btn.addEventListener('click', () => {
+      if (btn.dataset.luckPerm === 'true') {
+        triggerPersistLuck();
+        return;
+      }
       const cost = parseInt(btn.dataset.luckCost) || 1;
       const name = btn.dataset.luckName;
       const avail = getAvailableTempLuck();
@@ -1091,6 +1085,20 @@ function initControls() {
     document.getElementById('gambit-result').value = '';
     saveAndRender();
   });
+}
+
+function triggerPersistLuck() {
+  const availPermLuck = Math.max(0, state.user.stats.luck - state.user.luckBurned);
+  if (availPermLuck < 2) {
+    alert(`Недостаточно постоянных рангов Удачи для Persist (нужно сжечь 2 постоянных ранга, доступно ${availPermLuck})!`);
+    return;
+  }
+  state.user.luckBurned += 2;
+  if (state.combat.lastRoll) {
+    state.combat.lastRoll.persisted = true;
+  }
+  saveAndRender();
+  recalculateLastRollOutcome();
 }
 
 function saveAndRender() {
