@@ -403,6 +403,10 @@ body {
   min-width: 0;
 }
 
+.jojo-textarea {
+  resize: vertical;
+}
+
 .jojo-input:focus, .jojo-select:focus, .jojo-textarea:focus {
   outline: none;
   border-color: var(--border-gold);

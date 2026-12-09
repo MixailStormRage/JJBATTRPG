@@ -208,8 +208,31 @@ let state = {
     hits: [],
     gambits: [],
     lastRoll: null,
-  }
+  },
+  textareaHeights: {},
 };
+
+let abilityResizeObservers = [];
+
+function observeTextareaResize(textarea, getSavedHeight, setSavedHeight) {
+  const syncHeight = () => {
+    if (!textarea.style.height) return;
+    const h = Math.round(parseFloat(textarea.style.height));
+    if (!Number.isFinite(h) || h < 32) return;
+    if (h !== getSavedHeight()) {
+      setSavedHeight(h);
+      saveStateToStorage();
+    }
+  };
+  textarea.addEventListener('pointerup', syncHeight);
+  textarea.addEventListener('mouseup', syncHeight);
+  if (typeof ResizeObserver !== 'undefined') {
+    const ro = new ResizeObserver(syncHeight);
+    ro.observe(textarea);
+    return ro;
+  }
+  return null;
+}
 
 // ==================== INITIALIZATION ====================
 
@@ -256,6 +279,7 @@ function loadStateFromStorage() {
       state.stand = Object.assign({
         avatar: '',
       }, state.stand);
+      state.textareaHeights = state.textareaHeights || {};
     } else {
       // Load Wendell Sanders example by default on first visit so sheet looks alive and clear
       loadWendellExample(false);
@@ -273,6 +297,7 @@ function loadWendellExample(save = true) {
   state.poolSwap = false;
   state.bonusUserPts = 0;
   state.bonusStandPts = 0;
+  state.textareaHeights = {};
 
   state.user = {
     name: 'Венделл Сандерс',
@@ -518,6 +543,7 @@ function initControls() {
     state.stand.learningBurned = 0;
     state.combat.hits = [];
     state.combat.gambits = [];
+    state.textareaHeights = {};
     saveAndRender();
   });
 
@@ -705,6 +731,18 @@ function initControls() {
   document.getElementById('user-items-cost').addEventListener('input', e => {
     state.user.itemsCost = parseInt(e.target.value) || 0;
     saveAndRender();
+  });
+
+  // Persist manual vertical resize for static textareas
+  ['user-traits', 'user-species-desc', 'user-bio', 'stand-design'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) {
+      observeTextareaResize(
+        el,
+        () => state.textareaHeights[id],
+        h => { state.textareaHeights[id] = h; }
+      );
+    }
   });
 
   // Stand & Power Source Controls
@@ -1263,6 +1301,14 @@ function renderAll() {
   document.getElementById('user-items').value = state.user.items;
   document.getElementById('user-items-cost').value = state.user.itemsCost;
 
+  // Restore saved heights for static textareas
+  ['user-traits', 'user-species-desc', 'user-bio', 'stand-design'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) {
+      el.style.height = state.textareaHeights?.[id] ? `${state.textareaHeights[id]}px` : '';
+    }
+  });
+
   // Species Info Banner & S-Bonus Selector
   const spInfo = SPECIES_INFO[state.user.species] || SPECIES_INFO.human;
   const spBanner = document.getElementById('species-info-box');
@@ -1626,6 +1672,9 @@ function renderStandRangeAndMove(stats) {
 }
 
 function renderAbilitiesList(abilities) {
+  abilityResizeObservers.forEach(ro => ro.disconnect());
+  abilityResizeObservers = [];
+
   const container = document.getElementById('abilities-list');
   container.innerHTML = '';
 
@@ -1637,6 +1686,7 @@ function renderAbilitiesList(abilities) {
     const kindClass = ab.kind === 'property' ? 'kind-property' : '';
 
     const costAttrs = state.gmMode ? 'min="-99" max="999"' : 'min="-5" max="10"';
+    const heightStyle = ab.descHeight ? `height:${ab.descHeight}px;` : '';
 
     item.innerHTML = `
       <div class="ability-top-row">
@@ -1646,7 +1696,7 @@ function renderAbilitiesList(abilities) {
         <input type="number" class="jojo-input-sm ab-cost-input" value="${ab.cost}" ${costAttrs}>
         <button type="button" class="btn-mini btn-danger ab-del-btn" title="Удалить">✕</button>
       </div>
-      <textarea rows="2" class="jojo-textarea ab-desc-input" style="width:100%;" placeholder="Описание действия, условий активации, ограничений...">${escapeHtml(ab.desc)}</textarea>
+      <textarea rows="2" class="jojo-textarea ab-desc-input" style="width:100%; ${heightStyle}" placeholder="Описание действия, условий активации, ограничений...">${escapeHtml(ab.desc)}</textarea>
     `;
 
     item.querySelector('.ab-name-input').addEventListener('input', e => {
@@ -1657,10 +1707,13 @@ function renderAbilitiesList(abilities) {
       ab.cost = parseInt(e.target.value) || 0;
       saveAndRender();
     });
-    item.querySelector('.ab-desc-input').addEventListener('input', e => {
+    const descEl = item.querySelector('.ab-desc-input');
+    descEl.addEventListener('input', e => {
       ab.desc = e.target.value;
       saveStateToStorage();
     });
+    const ro = observeTextareaResize(descEl, () => ab.descHeight, h => { ab.descHeight = h; });
+    if (ro) abilityResizeObservers.push(ro);
     item.querySelector('.ab-del-btn').addEventListener('click', () => {
       abilities.splice(idx, 1);
       saveAndRender();
