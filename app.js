@@ -637,8 +637,15 @@ function initControls() {
   });
 
   document.getElementById('btn-dark-determination').addEventListener('click', () => {
-    state.user.hpCurrent = -1;
-    state.user.darkDetermination = true;
+    if (state.user.darkDetermination) {
+      state.user.darkDetermination = false;
+      if (state.user.hpCurrent < 0) {
+        state.user.hpCurrent = Math.max(0, state.user.hpMax - state.combat.hits.length);
+      }
+    } else {
+      state.user.darkDetermination = true;
+      state.user.hpCurrent = -1;
+    }
     saveAndRender();
   });
 
@@ -1281,6 +1288,23 @@ function renderAll() {
   // HP & Movement Vitals
   document.getElementById('hp-max-select').value = state.user.hpMax;
   document.getElementById('hp-current-display').textContent = `${state.user.hpCurrent} / ${state.user.hpMax}`;
+  const darkBtn = document.getElementById('btn-dark-determination');
+  if (darkBtn) {
+    darkBtn.classList.toggle('active', state.user.darkDetermination);
+    darkBtn.textContent = state.user.darkDetermination
+      ? '✕ Снять Тёмную решимость'
+      : '🔥 Тёмная решимость';
+    darkBtn.title = state.user.darkDetermination
+      ? 'Нажмите, чтобы отключить Тёмную решимость (после боя или цели)'
+      : 'Тёмная решимость: Подняться при 0 ХП на ХП = -1 (исцеление заблокировано)';
+  }
+  const hpPlusBtn = document.getElementById('btn-hp-plus');
+  if (hpPlusBtn) {
+    hpPlusBtn.disabled = state.user.darkDetermination;
+    hpPlusBtn.title = state.user.darkDetermination
+      ? 'Исцеление заблокировано во время Тёмной решимости — сначала снимите её'
+      : 'Восстановить +1 ХП';
+  }
   const hpBadge = document.getElementById('hp-status-badge');
   hpBadge.className = 'hp-status-badge';
   const isVampire = state.stand.powerSource === 'vampire' || (state.stand.powerSource === 'hybrid' && state.stand.secondarySource === 'vampire');
